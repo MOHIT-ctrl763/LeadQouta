@@ -1,0 +1,8 @@
+{
+  "name": "LeadQuote",
+  "description": "Lead & Quotation Management System for Indian B2B companies with role-based access control, Indian currency & date formatting, and modular architecture.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
