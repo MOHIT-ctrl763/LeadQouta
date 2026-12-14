@@ -1052,7 +1052,7 @@ export async function deleteClient(id: string): Promise<void> {
 export async function getNextLeadCodePreview(): Promise<string> {
   const db = readDb();
   const nextCount = (db.counters['LEAD'] ?? 0) + 1;
-  return formatCode('LEAD', nextCount, 4);
+  return formatCode('PROJECT', nextCount, 4);
 }
 
 export async function getAssignableExecutives(): Promise<AuthUser[]> {
@@ -1156,7 +1156,8 @@ export async function createLead(
     throw new Error('Lost reason is required when marking a lead as Lost.');
   }
 
-  const leadCode = data.leadCode || (await generateCode('LEAD'));
+  const leadCode =
+    data.leadCode || (await generateCode('LEAD')).replace(/^LEAD-/, 'PROJECT-');
   const db = readDb();
   const sessionUser = getSessionUserSync(db);
   const actor = getActiveActorSync(db);
@@ -2456,6 +2457,8 @@ export interface CreateQuotationFromRequestInput {
   deliveryTerms: string;
   termsAndConditions: string;
   internalNotes?: string;
+  attachmentPdfName?: string;
+  attachmentPdfDataUrl?: string;
   action?: 'draft' | 'submit';
 }
 
@@ -2467,6 +2470,8 @@ export interface UpdateQuotationDetailsInput {
   deliveryTerms: string;
   termsAndConditions: string;
   internalNotes?: string;
+  attachmentPdfName?: string;
+  attachmentPdfDataUrl?: string;
   action?: 'draft' | 'submit';
 }
 
@@ -2715,9 +2720,9 @@ function buildComputedQuotationItems(
     if (!Number.isFinite(quantity) || quantity <= 0) {
       throw new Error(`Item #${idx + 1}: Quantity must be greater than 0.`);
     }
-    const unitPrice = Number(row.unitPrice);
-    if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
-      throw new Error(`Item #${idx + 1}: Unit price must be greater than 0.`);
+    const unitPrice = Number(row.unitPrice ?? 0);
+    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+      throw new Error(`Item #${idx + 1}: Unit price must be 0 or greater.`);
     }
     const discountPercent = Number(row.discountPercent ?? 0);
     if (!Number.isFinite(discountPercent) || discountPercent < 0 || discountPercent > 100) {
@@ -2915,6 +2920,8 @@ export async function createQuotationFromRequest(
     deliveryTerms: data.deliveryTerms?.trim() ?? '',
     termsAndConditions: data.termsAndConditions?.trim() ?? '',
     internalNotes: data.internalNotes?.trim() || '',
+    attachmentPdfName: data.attachmentPdfName,
+    attachmentPdfDataUrl: data.attachmentPdfDataUrl,
     notes: data.internalNotes?.trim() || '',
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -3025,6 +3032,8 @@ export async function updateQuotationDetails(
     deliveryTerms: data.deliveryTerms?.trim() ?? '',
     termsAndConditions: data.termsAndConditions?.trim() ?? '',
     internalNotes: data.internalNotes?.trim() || '',
+    attachmentPdfName: data.attachmentPdfName,
+    attachmentPdfDataUrl: data.attachmentPdfDataUrl,
     notes: data.internalNotes?.trim() || '',
     updatedAt: timestamp,
   };

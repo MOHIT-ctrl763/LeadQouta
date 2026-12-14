@@ -51,7 +51,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   {
     module: 'leads',
-    label: 'Leads',
+    label: 'Projects',
     path: '/leads',
     description: 'Capture, qualify, assign, and track B2B sales inquiries from enquiry to closure.',
     icon: Target,

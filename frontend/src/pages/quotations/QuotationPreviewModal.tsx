@@ -397,7 +397,8 @@ export function QuotationPreviewModal({
             </div>
           </div>
 
-          {/* Commercial Terms */}
+          {/* Commercial Terms (hidden from UI) */}
+          {false && (
           <div className="space-y-3 border-t border-slate-200 pt-4 text-xs">
             {quotation.paymentTerms && (
               <div>
@@ -426,6 +427,7 @@ export function QuotationPreviewModal({
               </div>
             )}
           </div>
+          )}
 
           {/* Bank Details + Authorised Signatory */}
           <div className="grid grid-cols-1 gap-4 border-t border-slate-200 pt-4 sm:grid-cols-12">

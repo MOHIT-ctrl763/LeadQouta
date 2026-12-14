@@ -320,7 +320,7 @@ export function LeadFormModal({
       onClose();
     } catch (err) {
       setFormError(
-        err instanceof Error ? err.message : 'Unable to save lead record.'
+        err instanceof Error ? err.message : 'Unable to save project record.'
       );
     } finally {
       setIsSaving(false);
@@ -358,13 +358,13 @@ export function LeadFormModal({
       onClose={isSaving || isCreatingClient ? () => {} : onClose}
       title={
         mode === 'create'
-          ? 'Create New Lead'
-          : `Edit Lead — ${initialLead?.leadCode ?? ''}`
+          ? 'Create New Project'
+          : `Edit Project — ${initialLead?.leadCode ?? ''}`
       }
       description={
         mode === 'create'
           ? 'Capture a new B2B sales inquiry, link or create a client, and assign ownership.'
-          : 'Update lead contact details, commercial value, priority, status, or assignment.'
+          : 'Update project contact details, commercial value, priority, status, or assignment.'
       }
       size="xl"
       closeOnBackdrop={!isSaving && !isCreatingClient}
@@ -387,7 +387,7 @@ export function LeadFormModal({
             {isSaving
               ? 'Saving...'
               : mode === 'create'
-                ? 'Create Lead'
+                ? 'Create Project'
                 : 'Save Changes'}
           </button>
         </>
@@ -406,7 +406,7 @@ export function LeadFormModal({
         {/* Read-only Lead ID & Created Date */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormInput
-            label="Lead ID"
+            label="Project ID"
             value={displayLeadCode}
             disabled
             readOnly
@@ -680,7 +680,7 @@ export function LeadFormModal({
           />
 
           <FormTextarea
-            label="Lead Description"
+            label="Project Description"
             rows={3}
             placeholder="Technical specifications, plant location, delivery timeline, commercial expectations..."
             value={values.requirements}
@@ -693,7 +693,7 @@ export function LeadFormModal({
         {/* Commercials, Source, Ownership, Priority & Status */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormSelect
-            label="Lead Source"
+            label="Project Source"
             required
             options={SOURCE_OPTIONS}
             value={values.source}
@@ -731,7 +731,7 @@ export function LeadFormModal({
               value={assignedExecName}
               disabled
               readOnly
-              helperText="Leads you create are automatically assigned to you"
+              helperText="Projects you create are automatically assigned to you"
             />
           )}
 
@@ -761,7 +761,7 @@ export function LeadFormModal({
               label="Lost Reason"
               required
               rows={2}
-              placeholder="Specify why this lead was lost (e.g., pricing, competitor, project cancelled)..."
+              placeholder="Specify why this project was lost (e.g., pricing, competitor, project cancelled)..."
               value={values.lostReason}
               onChange={(e) => handleChange('lostReason', e.target.value)}
               error={errors.lostReason}

@@ -118,6 +118,8 @@ export function QuotationDetailPage() {
   const canViewRequests = can('quotation-requests', 'view');
   const isSalesRole =
     user?.role === 'SALES_EXECUTIVE' || user?.role === 'SALES_MANAGER';
+  const isQuotationExecutive = user?.role === 'QUOTATION_EXECUTIVE';
+  const hideCommercialTerms = true;
 
   const userNameById = useMemo(
     () => new Map(users.map((u) => [u.id, u.fullName])),
@@ -737,6 +739,38 @@ export function QuotationDetailPage() {
             </section>
           </div>
 
+          {/* Uploaded Quotation PDF */}
+          {quotation.attachmentPdfDataUrl && (
+            <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-6 py-4">
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900">
+                    Uploaded Quotation PDF
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    {quotation.attachmentPdfName || 'Quotation.pdf'}
+                  </p>
+                </div>
+                <a
+                  href={quotation.attachmentPdfDataUrl}
+                  download={quotation.attachmentPdfName || `${quotation.quotationCode}.pdf`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Open / Download PDF
+                </a>
+              </div>
+              <div className="p-4 bg-slate-50">
+                <iframe
+                  src={quotation.attachmentPdfDataUrl}
+                  title={quotation.attachmentPdfName || 'Uploaded Quotation PDF'}
+                  className="h-[520px] w-full rounded-lg border border-slate-200 bg-white"
+                />
+              </div>
+            </section>
+          )}
+
           {/* Line Items Table */}
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-6 py-4">
@@ -827,7 +861,8 @@ export function QuotationDetailPage() {
 
           {/* Terms & Internal Notes (Left) + Tax Summary (Right) */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-5 lg:col-span-7">
+            {!hideCommercialTerms && (
+              <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-5 lg:col-span-7">
               <h2 className="text-base font-semibold text-slate-900">
                 Commercial Terms
               </h2>
@@ -870,8 +905,9 @@ export function QuotationDetailPage() {
                 </div>
               )}
             </section>
+            )}
 
-            <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4 lg:col-span-5">
+            <section className={`rounded-xl border border-slate-200 bg-white p-6 space-y-4 ${hideCommercialTerms ? 'lg:col-span-12' : 'lg:col-span-5'}`}>
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-semibold text-slate-900">
                   Tax Summary
@@ -984,7 +1020,21 @@ export function QuotationDetailPage() {
               </p>
             </div>
           </div>
-          <ApprovalHistoryTimeline records={approvalHistory} />
+          <ApprovalHistoryTimeline
+            records={approvalHistory}
+            requestedBy={(() => {
+              const requester = users.find(
+                (u) => u.id === quotation.salesExecutiveId
+              );
+              if (!requester) return null;
+              return {
+                name: requester.fullName,
+                roleLabel: requester.designation || 'Sales Manager',
+                timestamp: quotation.createdAt,
+                requestCode: quotation.requestCode,
+              };
+            })()}
+          />
         </section>
       )}
 

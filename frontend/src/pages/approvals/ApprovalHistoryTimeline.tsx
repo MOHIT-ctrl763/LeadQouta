@@ -11,6 +11,12 @@ import { formatDate, formatTime12h } from '../../utils/formatters';
 
 export interface ApprovalHistoryTimelineProps {
   records: ApprovalRecord[];
+  requestedBy?: {
+    name: string;
+    roleLabel?: string;
+    timestamp?: string;
+    requestCode?: string;
+  } | null;
   emptyTitle?: string;
   emptyDescription?: string;
   compact?: boolean;
@@ -44,11 +50,12 @@ function getActionVisual(action: ApprovalAction) {
 
 export function ApprovalHistoryTimeline({
   records,
+  requestedBy,
   emptyTitle = 'No approval history yet',
   emptyDescription = 'Submission, Level 1, and Level 2 approval decisions with timestamps and remarks will appear here.',
   compact = false,
 }: ApprovalHistoryTimelineProps) {
-  if (!records || records.length === 0) {
+  if ((!records || records.length === 0) && !requestedBy) {
     return (
       <EmptyState
         icon={CheckSquare}
@@ -134,6 +141,48 @@ export function ApprovalHistoryTimeline({
           </li>
         );
       })}
+      {requestedBy && (
+        <li className="relative flex gap-3.5">
+          <div
+            className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-indigo-200 bg-indigo-50 text-indigo-700"
+            aria-hidden="true"
+          >
+            <Send className="h-4 w-4" />
+          </div>
+          <div className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-semibold text-slate-900">
+                  {requestedBy.name}
+                </span>
+                <span className="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                  Requested
+                </span>
+                {requestedBy.roleLabel && (
+                  <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                    {requestedBy.roleLabel}
+                  </span>
+                )}
+              </div>
+              {requestedBy.timestamp && (
+                <div className="flex items-center gap-2 text-xs text-slate-500 tabular-nums whitespace-nowrap">
+                  <span>{formatDate(requestedBy.timestamp)}</span>
+                  <span aria-hidden="true">&bull;</span>
+                  <span>{formatTime12h(requestedBy.timestamp)}</span>
+                </div>
+              )}
+            </div>
+            {requestedBy.requestCode && (
+              <div className="mt-2.5 rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-2 text-xs text-slate-700">
+                <span className="font-semibold text-slate-800">Note: </span>
+                <span>
+                  Requested quotation ({requestedBy.requestCode})
+                </span>
+              </div>
+            )}
+          </div>
+        </li>
+      )}
     </ol>
   );
 }

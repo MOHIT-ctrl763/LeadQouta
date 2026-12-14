@@ -280,7 +280,7 @@ export function LeadDetailPage() {
       setActivityLogs(logs);
     } catch (err) {
       showError(
-        'Failed to load lead details',
+        'Failed to load project details',
         err instanceof Error ? err.message : 'Please try again.'
       );
     } finally {
@@ -323,7 +323,7 @@ export function LeadDetailPage() {
     setStatusError('');
 
     if (nextStatus === 'Lost' && !lostReason.trim()) {
-      setStatusError('Please enter a Lost Reason before marking this lead as Lost.');
+      setStatusError('Please enter a Lost Reason before marking this project as Lost.');
       return;
     }
 
@@ -343,7 +343,7 @@ export function LeadDetailPage() {
       await loadLeadData();
     } catch (err) {
       setStatusError(
-        err instanceof Error ? err.message : 'Unable to update lead status.'
+        err instanceof Error ? err.message : 'Unable to update project status.'
       );
     } finally {
       setIsSavingStatus(false);
@@ -374,11 +374,11 @@ export function LeadDetailPage() {
         userMap.get(updated.assignedTo)?.fullName ?? 'selected executive';
       setLead(updated);
       setAssignModalOpen(false);
-      success('Lead assigned', `${updated.leadCode} assigned to ${assignedName}.`);
+      success('Project assigned', `${updated.leadCode} assigned to ${assignedName}.`);
       await loadLeadData();
     } catch (err) {
       setAssignError(
-        err instanceof Error ? err.message : 'Unable to assign lead.'
+        err instanceof Error ? err.message : 'Unable to assign project.'
       );
     } finally {
       setIsSavingAssign(false);
@@ -404,7 +404,7 @@ export function LeadDetailPage() {
       lostReason: values.status === 'Lost' ? values.lostReason : undefined,
     });
     setLead(updated);
-    success('Lead updated', `Saved changes for ${updated.leadCode}.`);
+    success('Project updated', `Saved changes for ${updated.leadCode}.`);
     await loadLeadData();
   };
 
@@ -428,9 +428,9 @@ export function LeadDetailPage() {
   if (accessDenied) {
     return (
       <UnauthorizedPage
-        description="You do not have permission to view this lead. Sales Executives can only view leads assigned to them, and Sales Managers can only view leads within their team."
+        description="You do not have permission to view this project. Sales Executives can only view projects assigned to them, and Sales Managers can only view projects within their team."
         backTo="/leads"
-        backLabel="Return to Leads"
+        backLabel="Return to Projects"
       />
     );
   }
@@ -443,12 +443,12 @@ export function LeadDetailPage() {
           className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 transition-colors hover:text-brand-700"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Back to Leads</span>
+          <span>Back to Projects</span>
         </Link>
         <EmptyState
           icon={Target}
-          title="Lead not found"
-          description="This lead record does not exist or is outside your assigned visibility."
+          title="Project not found"
+          description="This project record does not exist or is outside your assigned visibility."
           action={
             <Link
               to="/leads"
@@ -485,7 +485,7 @@ export function LeadDetailPage() {
           title={`${lead.leadCode} — ${lead.title}`}
           breadcrumbs={[
             { label: 'LeadQuote', to: '/dashboard' },
-            { label: 'Leads', to: '/leads' },
+            { label: 'Projects', to: '/leads' },
             { label: lead.leadCode },
           ]}
           actions={
@@ -495,7 +495,7 @@ export function LeadDetailPage() {
                 className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                <span>All Leads</span>
+                <span>All Projects</span>
               </Link>
               {canEdit && (
                 <button
@@ -590,7 +590,7 @@ export function LeadDetailPage() {
       {/* Tab Bar */}
       <div
         role="tablist"
-        aria-label="Lead sections"
+        aria-label="Project sections"
         className="flex items-center gap-1 overflow-x-auto border-b border-slate-200"
       >
         {tabs.map((tab) => {
@@ -638,7 +638,7 @@ export function LeadDetailPage() {
                 </div>
                 <div>
                   <h2 className="text-base font-semibold text-slate-900">
-                    Lead & Requirement Details
+                    Project & Requirement Details
                   </h2>
                   <p className="text-xs text-slate-500">
                     Client contact, source channel, and scope of inquiry.
@@ -668,7 +668,7 @@ export function LeadDetailPage() {
               </div>
               <div>
                 <dt className="text-xs font-medium text-slate-500">
-                  Lead Source
+                  Project Source
                 </dt>
                 <dd className="mt-1 text-sm text-slate-900">{lead.source}</dd>
               </div>
@@ -702,7 +702,7 @@ export function LeadDetailPage() {
               </div>
               <div className="sm:col-span-2">
                 <dt className="text-xs font-medium text-slate-500">
-                  Lead Description
+                  Project Description
                 </dt>
                 <dd className="mt-1 text-sm leading-relaxed text-slate-700 whitespace-pre-line">
                   {lead.requirements || 'No additional description recorded.'}
@@ -1287,7 +1287,7 @@ export function LeadDetailPage() {
         isOpen={statusModalOpen}
         onClose={isSavingStatus ? () => {} : () => setStatusModalOpen(false)}
         title={`Change Status — ${lead.leadCode}`}
-        description="Update the pipeline stage for this lead. Marking a lead as Lost requires a reason."
+        description="Update the pipeline stage for this project. Marking a project as Lost requires a reason."
         size="md"
         closeOnBackdrop={!isSavingStatus}
         footer={
@@ -1365,7 +1365,7 @@ export function LeadDetailPage() {
         isOpen={assignModalOpen}
         onClose={isSavingAssign ? () => {} : () => setAssignModalOpen(false)}
         title={`Assign Lead — ${lead.leadCode}`}
-        description="Assign or reassign ownership of this lead to an active sales executive."
+        description="Assign or reassign ownership of this project to an active sales executive."
         size="md"
         closeOnBackdrop={!isSavingAssign}
         footer={

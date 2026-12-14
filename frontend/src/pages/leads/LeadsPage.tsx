@@ -57,7 +57,7 @@ export function LeadsPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [executives, setExecutives] = useState<AuthUser[]>([]);
   const [allUsers, setAllUsers] = useState<AuthUser[]>([]);
-  const [nextLeadCode, setNextLeadCode] = useState('LEAD-0001');
+  const [nextLeadCode, setNextLeadCode] = useState('PROJECT-0001');
   const [isLoading, setIsLoading] = useState(true);
 
   const initialStatus = searchParams.get('status') as LeadStatus | null;
@@ -118,7 +118,7 @@ export function LeadsPage() {
       setLeads(leadList);
     } catch (err) {
       showError(
-        'Failed to load leads',
+        'Failed to load projects',
         err instanceof Error ? err.message : 'Please try again.'
       );
     } finally {
@@ -250,7 +250,7 @@ export function LeadsPage() {
         lostReason: values.status === 'Lost' ? values.lostReason : undefined,
       });
       success(
-        'Lead created',
+        'Project created',
         `${created.leadCode} for ${created.clientName} has been added.`
       );
     } else if (editingLead) {
@@ -269,7 +269,7 @@ export function LeadsPage() {
         status: values.status,
         lostReason: values.status === 'Lost' ? values.lostReason : undefined,
       });
-      success('Lead updated', `Saved changes for ${updated.leadCode}.`);
+      success('Project updated', `Saved changes for ${updated.leadCode}.`);
     }
     await Promise.all([loadLeads(), loadReferenceData()]);
   };
@@ -278,7 +278,7 @@ export function LeadsPage() {
     () => [
       {
         key: 'leadCode',
-        header: 'Lead',
+        header: 'Project',
         sortable: true,
         className: '!px-2.5',
         render: (row) => (
@@ -388,7 +388,7 @@ export function LeadsPage() {
               type="button"
               onClick={() => navigate(`/leads/${row.id}`)}
               aria-label={`View ${row.leadCode}`}
-              title="View lead details"
+              title="View project details"
               className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand-700"
             >
               <Eye className="h-4 w-4" />
@@ -398,7 +398,7 @@ export function LeadsPage() {
                 type="button"
                 onClick={() => handleOpenEdit(row)}
                 aria-label={`Edit ${row.leadCode}`}
-                title="Edit lead"
+                title="Edit project"
                 className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand-700"
               >
                 <Pencil className="h-4 w-4" />
@@ -414,11 +414,11 @@ export function LeadsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Leads"
+        title="Projects"
         description="Track B2B sales inquiries, assign executives, and monitor pipeline progression from initial inquiry to closure."
         breadcrumbs={[
           { label: 'LeadQuote', to: '/dashboard' },
-          { label: 'Leads' },
+          { label: 'Projects' },
         ]}
         actions={
           can('leads', 'create') && (
@@ -428,7 +428,7 @@ export function LeadsPage() {
               className="inline-flex items-center gap-2 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Add Lead</span>
+              <span>Add Project</span>
             </button>
           )
         }
@@ -436,13 +436,13 @@ export function LeadsPage() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Visible Leads"
+          label="Visible Projects"
           value={stats.totalLeads}
           subtext={
             currentUser?.role === 'SALES_EXECUTIVE'
               ? 'Assigned to you'
               : currentUser?.role === 'SALES_MANAGER'
-                ? 'Your team & created leads'
+                ? 'Your team & created projects'
                 : 'Across all teams'
           }
           icon={Target}
@@ -456,11 +456,11 @@ export function LeadsPage() {
         <StatCard
           label="High Priority"
           value={stats.highPriorityCount}
-          subtext="Open high-priority leads"
+          subtext="Open high-priority projects"
           icon={Flame}
         />
         <StatCard
-          label="Won Leads"
+          label="Won Projects"
           value={stats.wonCount}
           subtext="Converted deals"
           icon={CheckCircle2}
@@ -469,7 +469,7 @@ export function LeadsPage() {
 
       {/* Multi-Filter Bar */}
       <section
-        aria-label="Lead filters"
+        aria-label="Project filters"
         className="rounded-xl border border-slate-200 bg-white p-4"
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
@@ -626,7 +626,7 @@ export function LeadsPage() {
         data={rows}
         columns={columns}
         isLoading={isLoading}
-        searchPlaceholder="Lead ID, client, contact, mobile"
+        searchPlaceholder="Project ID, client, contact, mobile"
         searchFilter={(row, q) =>
           [
             row.leadCode,
@@ -638,11 +638,11 @@ export function LeadsPage() {
         }
         onRowClick={(row) => navigate(`/leads/${row.id}`)}
         pageSize={10}
-        emptyTitle="No leads found"
+        emptyTitle="No projects found"
         emptyDescription={
           hasActiveFilters
-            ? 'No leads matched your active filters. Try clearing one or more filters.'
-            : 'Create your first B2B lead to start tracking opportunities.'
+            ? 'No projects matched your active filters. Try clearing one or more filters.'
+            : 'Create your first B2B project to start tracking opportunities.'
         }
         emptyAction={
           hasActiveFilters ? (
@@ -660,7 +660,7 @@ export function LeadsPage() {
               className="inline-flex items-center gap-2 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Add Lead</span>
+              <span>Add Project</span>
             </button>
           ) : undefined
         }

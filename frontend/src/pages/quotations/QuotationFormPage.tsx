@@ -5,6 +5,7 @@ import {
   Download,
   Eye,
   FileSpreadsheet,
+  FileText,
   Plus,
   Save,
   Send,
@@ -72,6 +73,7 @@ export function QuotationFormPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const isQuotationExecutive = user?.role === 'QUOTATION_EXECUTIVE';
   const { can } = usePermission();
   const { success, error: toastError } = useToast();
 
@@ -86,6 +88,8 @@ export function QuotationFormPage() {
   const [linkedRequest, setLinkedRequest] = useState<QuotationRequest | null>(null);
   const [existingQuotation, setExistingQuotation] = useState<Quotation | null>(null);
   const [displayCode, setDisplayCode] = useState('QT-0001');
+  const [attachmentPdfName, setAttachmentPdfName] = useState<string>('');
+  const [attachmentPdfDataUrl, setAttachmentPdfDataUrl] = useState<string>('');
 
   const [values, setValues] = useState<QuotationFormValues>({
     quotationDate: toLocalDateKey(new Date()),
@@ -207,7 +211,7 @@ export function QuotationFormPage() {
                 productName: item.productName,
                 description: [item.specification, item.description]
                   .filter(Boolean)
-                  .join(' — '),
+                  .join(' â€” '),
                 hsnSacCode: '',
                 quantity: String(item.quantity),
                 unit: item.unit || 'Nos',
@@ -431,12 +435,17 @@ export function QuotationFormPage() {
   };
 
   const validateAndReturnOk = (): boolean => {
+    if (!attachmentPdfDataUrl) {
+      setFormError('Please upload a Quotation PDF before continuing.');
+      return false;
+    }
     const validationErrors = validateQuotationForm(values);
+    // Ignore item/unitPrice errors since pricing is provided in the uploaded PDF
+    delete validationErrors.items;
+    delete validationErrors.itemErrors;
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
-      setFormError(
-        'Please fix the highlighted fields (Product Name, Quantity > 0, and Unit Price > 0) before continuing.'
-      );
+      setFormError('Please fix the highlighted fields before continuing.');
       return false;
     }
     setFormError('');
@@ -471,6 +480,8 @@ export function QuotationFormPage() {
           deliveryTerms: values.deliveryTerms,
           termsAndConditions: values.termsAndConditions,
           internalNotes: values.internalNotes,
+          attachmentPdfName: attachmentPdfName || undefined,
+          attachmentPdfDataUrl: attachmentPdfDataUrl || undefined,
           action,
         });
       } else if (linkedRequest) {
@@ -483,6 +494,8 @@ export function QuotationFormPage() {
           deliveryTerms: values.deliveryTerms,
           termsAndConditions: values.termsAndConditions,
           internalNotes: values.internalNotes,
+          attachmentPdfName: attachmentPdfName || undefined,
+          attachmentPdfDataUrl: attachmentPdfDataUrl || undefined,
           action,
         });
       } else {
@@ -588,14 +601,14 @@ export function QuotationFormPage() {
   const isSaving = savingAction !== null;
   const revisionLabel = existingQuotation?.revision ?? 'R0';
   const linkedRequestCode =
-    existingQuotation?.requestCode ?? linkedRequest?.requestCode ?? '—';
+    existingQuotation?.requestCode ?? linkedRequest?.requestCode ?? 'â€”';
   const linkedLeadCode =
-    existingQuotation?.leadCode ?? linkedRequest?.leadCode ?? '—';
+    existingQuotation?.leadCode ?? linkedRequest?.leadCode ?? 'â€”';
   const linkedClientName =
     client?.companyName ??
     existingQuotation?.clientName ??
     linkedRequest?.clientName ??
-    '—';
+    'â€”';
 
   return (
     <div className="space-y-6 pb-8">
@@ -603,7 +616,7 @@ export function QuotationFormPage() {
         title={
           isEditMode
             ? `Edit ${displayCode} (${revisionLabel})`
-            : `Create Quotation — ${displayCode} (${revisionLabel})`
+            : `Create Quotation â€” ${displayCode} (${revisionLabel})`
         }
         description="Configure line-item pricing, discounts, Indian GST calculation, and commercial terms."
         breadcrumbs={[
@@ -781,339 +794,180 @@ export function QuotationFormPage() {
             />
             <FormInput
               label="Valid Until"
-              value={validUntilDate ? formatDate(validUntilDate) : '—'}
+              value={validUntilDate ? formatDate(validUntilDate) : 'â€”'}
               disabled
               readOnly
               className="tabular-nums font-medium"
             />
           </div>
+
+          {values.items.length > 0 && (
+            <div className="mt-4 border-t border-slate-200 pt-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                Requested Products (from Inquiry)
+              </p>
+              <div className="overflow-x-auto rounded-lg border border-slate-200">
+                <table className="min-w-full divide-y divide-slate-200 text-sm">
+                  <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600">
+                    <tr>
+                      <th className="px-4 py-2.5">#</th>
+                      <th className="px-4 py-2.5">Product / Service</th>
+                      <th className="px-4 py-2.5">Unit</th>
+                      <th className="px-4 py-2.5 text-right">Quantity</th>
+                      <th className="px-4 py-2.5">Unit Price (₹)</th>
+                      <th className="px-4 py-2.5">GST %</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 bg-white">
+                    {values.items.map((item, idx) => (
+                      <tr key={item.id}>
+                        <td className="px-4 py-2.5 text-slate-500 tabular-nums">
+                          {idx + 1}
+                        </td>
+                        <td className="px-4 py-2.5 font-medium text-slate-900">
+                          {item.productName || '—'}
+                        </td>
+                        <td className="px-4 py-2.5 text-slate-700">
+                          {item.unit || 'Nos'}
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-medium text-slate-900 tabular-nums">
+                          {item.quantity}
+                        </td>
+                        <td className="px-4 py-2">
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            placeholder="0.00"
+                            value={item.unitPrice}
+                            onChange={(e) =>
+                              handleItemChange(
+                                item.id,
+                                'unitPrice',
+                                e.target.value
+                              )
+                            }
+                            className="w-32 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 tabular-nums focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                          />
+                        </td>
+                        <td className="px-4 py-2">
+                          <select
+                            value={item.gstPercent}
+                            onChange={(e) =>
+                              handleItemChange(
+                                item.id,
+                                'gstPercent',
+                                e.target.value
+                              )
+                            }
+                            className="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                          >
+                            <option value="0">0%</option>
+                            <option value="5">5%</option>
+                            <option value="12">12%</option>
+                            <option value="18">18%</option>
+                            <option value="28">28%</option>
+                          </select>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Line Items Section */}
+      {/* Upload Quotation PDF Section */}
       <section className="rounded-xl border border-slate-200 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">
-              Line Items &amp; Pricing <span className="text-rose-600">*</span>
-            </h2>
-            <p className="text-xs text-slate-500">
-              Pre-filled from request items. Enter unit prices, optional
-              discounts, and GST slab per item.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleAddItem}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-100 whitespace-nowrap"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Add Line Item</span>
-          </button>
+        <div className="border-b border-slate-200 px-6 py-4">
+          <h2 className="text-base font-semibold text-slate-900">
+            Upload Quotation PDF <span className="text-rose-600">*</span>
+          </h2>
+          <p className="text-xs text-slate-500">
+            Upload the quotation PDF containing items and pricing. Senior
+            Managers will review this PDF during approval.
+          </p>
         </div>
-
-        <div className="p-6 space-y-4">
-          {errors.items && (
-            <p role="alert" className="text-sm text-rose-600">
-              {errors.items}
-            </p>
-          )}
-
-          {values.items.map((row, idx) => {
-            const rowNo = idx + 1;
-            const calc = lineCalculations[idx];
-            const rowErr = errors.itemErrors?.[row.id];
-
-            return (
-              <div
-                key={row.id}
-                className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                    Line Item #{rowNo}
-                  </span>
-                  {values.items.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveItem(row.id)}
-                      aria-label={`Remove line item ${rowNo}`}
-                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Remove</span>
-                    </button>
-                  )}
-                </div>
-
-                {/* Row 1: Name, HSN/SAC, Description */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-                  <div className="sm:col-span-5">
-                    <label
-                      htmlFor={`qt-item-name-${row.id}`}
-                      className="mb-1 block text-xs font-medium text-slate-700"
-                    >
-                      Product / Service Name{' '}
-                      <span className="text-rose-600">*</span>
-                    </label>
-                    <input
-                      id={`qt-item-name-${row.id}`}
-                      type="text"
-                      aria-label={`Line ${rowNo} Product or Service Name`}
-                      placeholder="e.g., 11kV VCB Switchgear Panel"
-                      value={row.productName}
-                      onChange={(e) =>
-                        handleItemChange(row.id, 'productName', e.target.value)
-                      }
-                      className={`w-full rounded-lg border bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
-                        rowErr?.productName
-                          ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
-                          : 'border-slate-300 focus:border-brand-700 focus:ring-brand-700/20'
-                      }`}
-                    />
-                    {rowErr?.productName && (
-                      <p className="mt-1 text-xs text-rose-600">
-                        {rowErr.productName}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor={`qt-item-hsn-${row.id}`}
-                      className="mb-1 block text-xs font-medium text-slate-700"
-                    >
-                      HSN / SAC
-                    </label>
-                    <input
-                      id={`qt-item-hsn-${row.id}`}
-                      type="text"
-                      aria-label={`Line ${rowNo} HSN or SAC`}
-                      placeholder="e.g., 85371000"
-                      value={row.hsnSacCode}
-                      onChange={(e) =>
-                        handleItemChange(row.id, 'hsnSacCode', e.target.value)
-                      }
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-5">
-                    <label
-                      htmlFor={`qt-item-desc-${row.id}`}
-                      className="mb-1 block text-xs font-medium text-slate-700"
-                    >
-                      Description
-                    </label>
-                    <input
-                      id={`qt-item-desc-${row.id}`}
-                      type="text"
-                      aria-label={`Line ${rowNo} Description`}
-                      placeholder="Technical specification, make, or scope details"
-                      value={row.description}
-                      onChange={(e) =>
-                        handleItemChange(row.id, 'description', e.target.value)
-                      }
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20"
-                    />
-                  </div>
-                </div>
-
-                {/* Row 2: Qty, Unit, Unit Price, Discount %, GST % */}
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-12">
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor={`qt-item-qty-${row.id}`}
-                      className="mb-1 block text-xs font-medium text-slate-700"
-                    >
-                      Quantity <span className="text-rose-600">*</span>
-                    </label>
-                    <input
-                      id={`qt-item-qty-${row.id}`}
-                      type="number"
-                      min="0.01"
-                      step="any"
-                      aria-label={`Line ${rowNo} Quantity`}
-                      value={row.quantity}
-                      onChange={(e) =>
-                        handleItemChange(row.id, 'quantity', e.target.value)
-                      }
-                      className={`w-full rounded-lg border bg-white px-3 py-1.5 text-sm text-slate-900 tabular-nums focus:outline-none focus:ring-2 ${
-                        rowErr?.quantity
-                          ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
-                          : 'border-slate-300 focus:border-brand-700 focus:ring-brand-700/20'
-                      }`}
-                    />
-                    {rowErr?.quantity && (
-                      <p className="mt-1 text-xs text-rose-600">
-                        {rowErr.quantity}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor={`qt-item-unit-${row.id}`}
-                      className="mb-1 block text-xs font-medium text-slate-700"
-                    >
-                      Unit
-                    </label>
-                    <select
-                      id={`qt-item-unit-${row.id}`}
-                      aria-label={`Line ${rowNo} Unit`}
-                      value={row.unit}
-                      onChange={(e) =>
-                        handleItemChange(row.id, 'unit', e.target.value)
-                      }
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20"
-                    >
-                      {QUOTATION_REQUEST_UNITS.map((u) => (
-                        <option key={u} value={u}>
-                          {u}
-                        </option>
-                      ))}
-                      {!QUOTATION_REQUEST_UNITS.includes(
-                        row.unit as (typeof QUOTATION_REQUEST_UNITS)[number]
-                      ) &&
-                        row.unit && (
-                          <option value={row.unit}>{row.unit}</option>
-                        )}
-                    </select>
-                  </div>
-
-                  <div className="sm:col-span-4">
-                    <label
-                      htmlFor={`qt-item-price-${row.id}`}
-                      className="mb-1 block text-xs font-medium text-slate-700"
-                    >
-                      Unit Price (₹) <span className="text-rose-600">*</span>
-                    </label>
-                    <input
-                      id={`qt-item-price-${row.id}`}
-                      type="number"
-                      min="0"
-                      step="any"
-                      aria-label={`Line ${rowNo} Unit Price`}
-                      placeholder="0.00"
-                      value={row.unitPrice}
-                      onChange={(e) =>
-                        handleItemChange(row.id, 'unitPrice', e.target.value)
-                      }
-                      className={`w-full rounded-lg border bg-white px-3 py-1.5 text-sm text-slate-900 tabular-nums focus:outline-none focus:ring-2 ${
-                        rowErr?.unitPrice
-                          ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
-                          : 'border-slate-300 focus:border-brand-700 focus:ring-brand-700/20'
-                      }`}
-                    />
-                    {rowErr?.unitPrice && (
-                      <p className="mt-1 text-xs text-rose-600">
-                        {rowErr.unitPrice}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor={`qt-item-disc-${row.id}`}
-                      className="mb-1 block text-xs font-medium text-slate-700"
-                    >
-                      Discount %
-                    </label>
-                    <input
-                      id={`qt-item-disc-${row.id}`}
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="any"
-                      aria-label={`Line ${rowNo} Discount Percent`}
-                      value={row.discountPercent}
-                      onChange={(e) =>
-                        handleItemChange(
-                          row.id,
-                          'discountPercent',
-                          e.target.value
-                        )
-                      }
-                      className={`w-full rounded-lg border bg-white px-3 py-1.5 text-sm text-slate-900 tabular-nums focus:outline-none focus:ring-2 ${
-                        rowErr?.discountPercent
-                          ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
-                          : 'border-slate-300 focus:border-brand-700 focus:ring-brand-700/20'
-                      }`}
-                    />
-                    {rowErr?.discountPercent && (
-                      <p className="mt-1 text-xs text-rose-600">
-                        {rowErr.discountPercent}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor={`qt-item-gst-${row.id}`}
-                      className="mb-1 block text-xs font-medium text-slate-700"
-                    >
-                      GST %
-                    </label>
-                    <select
-                      id={`qt-item-gst-${row.id}`}
-                      aria-label={`Line ${rowNo} GST Percent`}
-                      value={row.gstPercent}
-                      onChange={(e) =>
-                        handleItemChange(row.id, 'gstPercent', e.target.value)
-                      }
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 tabular-nums focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20"
-                    >
-                      {ALLOWED_GST_RATES.map((rate) => (
-                        <option key={rate} value={String(rate)}>
-                          {rate}%
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Live Per-Row Calculated Breakdown Strip */}
-                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-lg border border-slate-200/80 bg-white px-4 py-2 text-xs">
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-slate-600">
-                    <span>
-                      Amount:{' '}
-                      <strong className="font-semibold text-slate-800 tabular-nums">
-                        {formatINR(calc.grossAmount)}
-                      </strong>
-                    </span>
-                    <span>
-                      Discount:{' '}
-                      <strong className="font-semibold text-rose-700 tabular-nums">
-                        {calc.discountAmount > 0
-                          ? `- ${formatINR(calc.discountAmount)}`
-                          : formatINR(0)}
-                      </strong>
-                    </span>
-                    <span>
-                      Taxable:{' '}
-                      <strong className="font-semibold text-slate-800 tabular-nums">
-                        {formatINR(calc.taxableAmount)}
-                      </strong>
-                    </span>
-                    <span>
-                      GST ({row.gstPercent}%):{' '}
-                      <strong className="font-semibold text-slate-800 tabular-nums">
-                        {formatINR(calc.gstAmount)}
-                      </strong>
-                    </span>
-                  </div>
-                  <div className="text-sm font-bold text-brand-800 tabular-nums">
-                    Line Total: {formatINR(calc.totalAmount)}
-                  </div>
+        <div className="p-6">
+          {attachmentPdfDataUrl ? (
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-emerald-200 bg-emerald-50/60 p-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <FileText className="h-6 w-6 shrink-0 text-emerald-700" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-slate-900">
+                    {attachmentPdfName || 'Quotation.pdf'}
+                  </p>
+                  <p className="text-xs text-emerald-700">
+                    PDF attached and ready to submit
+                  </p>
                 </div>
               </div>
-            );
-          })}
+              <div className="flex items-center gap-2">
+                <a
+                  href={attachmentPdfDataUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  View PDF
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAttachmentPdfName('');
+                    setAttachmentPdfDataUrl('');
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          ) : (
+            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/60 px-6 py-8 text-center transition hover:border-brand-400 hover:bg-brand-50/30">
+              <FileText className="mb-2 h-8 w-8 text-slate-400" />
+              <span className="text-sm font-medium text-slate-800">
+                Click to upload Quotation PDF
+              </span>
+              <span className="mt-1 text-xs text-slate-500">
+                PDF files only (.pdf)
+              </span>
+              <input
+                type="file"
+                accept="application/pdf,.pdf"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  if (
+                    file.type !== 'application/pdf' &&
+                    !file.name.toLowerCase().endsWith('.pdf')
+                  ) {
+                    setFormError('Please select a valid PDF file.');
+                    return;
+                  }
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    if (typeof reader.result === 'string') {
+                      setAttachmentPdfName(file.name);
+                      setAttachmentPdfDataUrl(reader.result);
+                      setFormError('');
+                    }
+                  };
+                  reader.readAsDataURL(file);
+                }}
+              />
+            </label>
+          )}
         </div>
       </section>
+
 
       {/* Commercial Terms (Left 7 cols) & Live Indian GST Tax Summary (Right 5 cols) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {false && (
         <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4 lg:col-span-7">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
@@ -1164,8 +1018,9 @@ export function QuotationFormPage() {
             helperText="Visible internally only. Excluded from client preview and PDF."
           />
         </section>
+        )}
 
-        <aside className="rounded-xl border border-slate-200 bg-white p-6 flex flex-col justify-between space-y-5 lg:col-span-5">
+        <aside className="rounded-xl border border-slate-200 bg-white p-6 flex flex-col justify-between space-y-5 lg:col-span-12">
           <div className="space-y-4">
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -1173,7 +1028,7 @@ export function QuotationFormPage() {
                   Tax &amp; Grand Total Summary
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {company?.state || 'Company'} → {client?.state || 'Client'}
+                  {company?.state || 'Company'} â†’ {client?.state || 'Client'}
                 </p>
               </div>
               <span

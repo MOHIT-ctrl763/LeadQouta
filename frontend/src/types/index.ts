@@ -373,6 +373,8 @@ export interface Quotation extends BaseEntity {
   termsAndConditions: string;
   internalNotes?: string;
   notes?: string;
+  attachmentPdfName?: string;
+  attachmentPdfDataUrl?: string;
   approvalLevelRequired?: ApprovalLevel;
   approvedAt?: string | null;
   // Stage 9: Sharing metadata
